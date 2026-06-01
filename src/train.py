@@ -10,8 +10,8 @@ from lightgbm import LGBMRegressor
 from sklearn.metrics import r2_score
 
 from .config import RANDOM_STATE, TRAIN_DAY
-from .data import load_test, load_train, split_train_val
-from .features import FEATURE_COLS, build_features
+from .data import load_train, parse_timestamp, split_train_val
+from .features import FEATURE_COLS, build_features, fit_aggregates
 
 
 @dataclass
@@ -83,17 +83,14 @@ def train_ensemble(
 
 
 def prepare_training_data():
-    """Build features; validate on day-48 hours that match the test time window."""
+    """Train on day 48; validate on day 49 (same day as test, with demand_d48)."""
     train = load_train()
-    test = load_test()
     day48, day49 = split_train_val(train)
-    test_slots = set(test["timestamp"].unique())
-    d48_train = day48[~day48["timestamp"].isin(test_slots)].copy()
-    d48_val = day48[day48["timestamp"].isin(test_slots)].copy()
 
-    X_tr, cat_maps, fill_maps, temp_fill, lag, agg = build_features(d48_train, day48)
+    agg = fit_aggregates(parse_timestamp(day48.copy()))
+    X_tr, cat_maps, fill_maps, temp_fill, lag, _ = build_features(day48, day48, agg=agg)
     X_va, _, _, _, _, _ = build_features(
-        d48_val,
+        day49,
         day48,
         cat_maps=cat_maps,
         fill_maps=fill_maps,
@@ -105,12 +102,10 @@ def prepare_training_data():
     return {
         "day48": day48,
         "day49": day49,
-        "d48_train": d48_train,
-        "d48_val": d48_val,
         "X_train": X_tr[FEATURE_COLS],
-        "y_train": d48_train["demand"].values,
+        "y_train": day48["demand"].values,
         "X_val": X_va[FEATURE_COLS],
-        "y_val": d48_val["demand"].values,
+        "y_val": day49["demand"].values,
         "cat_maps": cat_maps,
         "fill_maps": fill_maps,
         "temp_fill": temp_fill,
@@ -122,7 +117,9 @@ def prepare_training_data():
 
 
 def predict_ensemble(models: TrainedModels, X) -> np.ndarray:
-    pred = models.lgbm_weight * models.lgbm.predict(X) + (1 - models.lgbm_weight) * models.catboost.predict(X)
+    pred = models.lgbm_weight * models.lgbm.predict(X) + (
+        1 - models.lgbm_weight
+    ) * models.catboost.predict(X)
     return np.clip(pred, 0, None)
 
 

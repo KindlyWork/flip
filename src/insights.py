@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import json
 
-import pandas as pd
-
 from .config import INSIGHTS_DIR, OUTPUT_DIR, TRAIN_DAY
 from .data import load_train, parse_timestamp
 
@@ -31,18 +29,13 @@ def generate_insights() -> dict:
     )
     insights["top_demand_locations"] = top_geo.to_dict(orient="records")
 
-    weather = (
-        day48.groupby("Weather")["demand"]
-        .mean()
-        .sort_values(ascending=False)
-        .to_dict()
-    )
+    weather = day48.groupby("Weather")["demand"].mean().sort_values(ascending=False).to_dict()
     insights["demand_by_weather"] = weather
 
     road = day48.groupby("RoadType")["demand"].mean().sort_values(ascending=False).to_dict()
     insights["demand_by_road_type"] = road
 
-  # Low-demand slots may correlate with trip drop-offs (proxy for cancellation pressure)
+    # Low-demand slots may correlate with trip drop-offs (proxy for cancellation pressure)
     low_slots = hourly.nsmallest(5, "mean")[["hour", "mean"]].to_dict(orient="records")
     insights["low_demand_hours_proxy_cancellation_risk"] = low_slots
 

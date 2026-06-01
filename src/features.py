@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pygeohash as pgh
 
-from .config import TRAIN_DAY
+from .config import VAL_DAY
 
 
 def add_geohash_coords(df: pd.DataFrame) -> pd.DataFrame:
@@ -63,7 +63,7 @@ def merge_lag(df: pd.DataFrame, lag: pd.DataFrame) -> pd.DataFrame:
     out["demand_d48"] = np.nan
     out["has_d48_match"] = 0
     if "day" in out.columns:
-        mask = out["day"] == 49
+        mask = out["day"] == VAL_DAY
     else:
         mask = pd.Series(True, index=out.index)
     if not mask.any():
@@ -115,7 +115,16 @@ def encode_categoricals(
 ) -> tuple[pd.DataFrame, dict]:
     """Label-encode categoricals; build maps on first call."""
     out = df.copy()
-    cat_cols = ["RoadType", "LargeVehicles", "Landmarks", "Weather", "geo_2", "geo_3", "geo_4", "geo_5"]
+    cat_cols = [
+        "RoadType",
+        "LargeVehicles",
+        "Landmarks",
+        "Weather",
+        "geo_2",
+        "geo_3",
+        "geo_4",
+        "geo_5",
+    ]
     maps = cat_maps or {}
     for col in cat_cols:
         if col not in out.columns:

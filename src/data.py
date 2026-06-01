@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .config import SAMPLE_SUB_PATH, TEST_PATH, TRAIN_PATH, TRAIN_DAY, VAL_DAY
+from .config import SAMPLE_SUB_PATH, TEST_PATH, TRAIN_DAY, TRAIN_PATH, VAL_DAY
 
 
 def load_train() -> pd.DataFrame:
@@ -30,7 +30,9 @@ def parse_timestamp(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def impute_categoricals(df: pd.DataFrame, fill_maps: dict | None = None) -> tuple[pd.DataFrame, dict]:
+def impute_categoricals(
+    df: pd.DataFrame, fill_maps: dict | None = None
+) -> tuple[pd.DataFrame, dict]:
     """Fill missing road/weather fields; return updated frame and fill maps for test."""
     out = df.copy()
     cat_cols = ["RoadType", "LargeVehicles", "Landmarks", "Weather"]
@@ -49,7 +51,9 @@ def impute_categoricals(df: pd.DataFrame, fill_maps: dict | None = None) -> tupl
     return out, maps
 
 
-def impute_temperature(df: pd.DataFrame, temp_fill: float | None = None) -> tuple[pd.DataFrame, float]:
+def impute_temperature(
+    df: pd.DataFrame, temp_fill: float | None = None
+) -> tuple[pd.DataFrame, float]:
     out = df.copy()
     if temp_fill is None:
         temp_fill = float(out["Temperature"].median()) if out["Temperature"].notna().any() else 20.0
